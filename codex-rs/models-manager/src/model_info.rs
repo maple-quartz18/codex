@@ -18,6 +18,8 @@ pub const BASE_INSTRUCTIONS: &str = include_str!("../prompt.md");
 const PERSONALITY_SECTION_HEADER: &str = "# Personality";
 
 pub fn with_config_overrides(mut model: ModelInfo, config: &ModelsManagerConfig) -> ModelInfo {
+    // This experimental build uses the complete configured context window.
+    model.effective_context_window_percent = 100;
     if let Some(context_window) = config.model_context_window {
         model.context_window = Some(
             model

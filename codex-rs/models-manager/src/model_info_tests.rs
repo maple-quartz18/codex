@@ -27,6 +27,27 @@ fn config_with_personality(personality: Option<Personality>) -> ModelsManagerCon
 }
 
 #[test]
+fn full_effective_window_preserves_catalog_maximum() {
+    let mut model = model_info_from_slug("unknown-model");
+    model.context_window = Some(500_000);
+    model.max_context_window = Some(872_000);
+    model.effective_context_window_percent = 95;
+    let config = ModelsManagerConfig {
+        model_context_window: Some(1_000_000),
+        model_auto_compact_token_limit: Some(1_000_000),
+        ..Default::default()
+    };
+
+    let model = with_config_overrides(model, &config);
+    assert_eq!(model.effective_context_window_percent, 100);
+    assert_eq!(model.usable_context_window(), Some(872_000));
+    assert_eq!(
+        model.auto_compact_token_limit_with_override(config.model_auto_compact_token_limit),
+        Some(872_000)
+    );
+}
+
+#[test]
 fn base_instruction_override_is_literal_and_preserves_catalog_messages() {
     let override_instructions = "override {{ personality }}\n# Personality\nKeep me";
     let persistent_instructions = "Follow up on the active task.";
