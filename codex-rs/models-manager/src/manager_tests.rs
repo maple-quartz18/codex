@@ -949,7 +949,7 @@ async fn get_model_info_applies_long_context_override_to_bundled_gpt_5_6_models(
         let mut expected = manager
             .get_model_info(slug, &ModelsManagerConfig::default())
             .await;
-        expected.context_window = Some(872_000);
+        expected.context_window = Some(1_000_000);
 
         assert_eq!(model_info, expected);
     }
@@ -1274,7 +1274,11 @@ async fn authoritative_catalog_preserves_hidden_models_and_matches_exact_ids() {
                 .get_model_info(unknown, &ModelsManagerConfig::default())
                 .await,
             CatalogModel {
-                model: model_info::model_info_from_slug(unknown).into(),
+                model: ModelInfo {
+                    effective_context_window_percent: 100,
+                    ..model_info::model_info_from_slug(unknown)
+                }
+                .into(),
                 origin: ModelOrigin::Synthetic
             }
         );

@@ -88,6 +88,7 @@ async fn api_key_discovery_flag_controls_fetches_and_cached_catalogs() {
         ..Default::default()
     };
     let mut expected_model = bundled_model.clone();
+    expected_model.effective_context_window_percent = 100;
     expected_model
         .model_messages
         .get_or_insert_default()
@@ -104,7 +105,11 @@ async fn api_key_discovery_flag_controls_fetches_and_cached_catalogs() {
     assert_eq!(
         manager.get_model_info(&bundled_model.slug, &config).await,
         CatalogModel {
-            model: bundled_model.clone().into(),
+            model: ModelInfo {
+                effective_context_window_percent: 100,
+                ..bundled_model.clone()
+            }
+            .into(),
             origin: ModelOrigin::Bundled,
         }
     );
@@ -138,7 +143,11 @@ async fn api_key_discovery_flag_controls_fetches_and_cached_catalogs() {
     assert_eq!(
         manager.get_model_info("dynamic", &config).await,
         CatalogModel {
-            model: models[0].clone().into(),
+            model: ModelInfo {
+                effective_context_window_percent: 100,
+                ..models[0].clone()
+            }
+            .into(),
             origin: ModelOrigin::Provider
         }
     );

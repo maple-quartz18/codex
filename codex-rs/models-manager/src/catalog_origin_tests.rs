@@ -127,6 +127,7 @@ async fn static_catalog_records_its_supplied_origin() {
             CatalogModel {
                 model: ModelInfo {
                     slug: "namespace/reviewer-variant".to_string(),
+                    effective_context_window_percent: 100,
                     ..model.clone()
                 }
                 .into(),

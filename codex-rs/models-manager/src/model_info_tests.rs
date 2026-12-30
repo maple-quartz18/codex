@@ -27,7 +27,7 @@ fn config_with_personality(personality: Option<Personality>) -> ModelsManagerCon
 }
 
 #[test]
-fn full_effective_window_preserves_catalog_maximum() {
+fn explicit_window_and_compaction_override_catalog_maximum() {
     let mut model = model_info_from_slug("unknown-model");
     model.context_window = Some(500_000);
     model.max_context_window = Some(872_000);
@@ -40,10 +40,11 @@ fn full_effective_window_preserves_catalog_maximum() {
 
     let model = with_config_overrides(model, &config);
     assert_eq!(model.effective_context_window_percent, 100);
-    assert_eq!(model.usable_context_window(), Some(872_000));
+    assert_eq!(model.max_context_window, Some(872_000));
+    assert_eq!(model.usable_context_window(), Some(1_000_000));
     assert_eq!(
         model.auto_compact_token_limit_with_override(config.model_auto_compact_token_limit),
-        Some(872_000)
+        Some(1_000_000)
     );
 }
 
@@ -280,7 +281,7 @@ fn unknown_model_uses_builtin_instruction_template() {
 }
 
 #[test]
-fn model_context_window_override_clamps_to_max_context_window() {
+fn model_context_window_override_can_exceed_catalog_maximum() {
     let mut model = model_info_from_slug("unknown-model");
     model.context_window = Some(273_000);
     model.max_context_window = Some(400_000);
@@ -291,7 +292,8 @@ fn model_context_window_override_clamps_to_max_context_window() {
 
     let updated = with_config_overrides(model.clone(), &config);
     let mut expected = model;
-    expected.context_window = Some(400_000);
+    expected.context_window = Some(500_000);
+    expected.effective_context_window_percent = 100;
 
     assert_eq!(updated, expected);
 }
@@ -305,5 +307,7 @@ fn model_context_window_uses_model_value_without_override() {
 
     let updated = with_config_overrides(model.clone(), &config);
 
-    assert_eq!(updated, model);
+    assert_eq!(updated.context_window, model.context_window);
+    assert_eq!(updated.max_context_window, model.max_context_window);
+    assert_eq!(updated.effective_context_window_percent, 100);
 }
