@@ -627,6 +627,21 @@ impl ModelInfo {
         }
         config_limit
     }
+
+    /// Use an explicit user threshold up to the usable context window.
+    /// With no override, preserve the model catalog's existing limit.
+    pub fn auto_compact_token_limit_with_override(
+        &self,
+        override_limit: Option<i64>,
+    ) -> Option<i64> {
+        match override_limit {
+            Some(limit) => Some(
+                self.usable_context_window()
+                    .map_or(limit, |usable| limit.min(usable)),
+            ),
+            None => self.auto_compact_token_limit(),
+        }
+    }
 }
 
 /// A strongly-typed template for assembling model instructions and developer messages.
@@ -2470,6 +2485,36 @@ mod tests {
                 model.auto_compact_token_limit(),
             ),
             (Some(272_000), Some(258_400), Some(244_800))
+        );
+    }
+
+    #[test]
+    fn explicit_compaction_limit_is_bounded_by_usable_context() {
+        let model = ModelInfo {
+            context_window: Some(922_000),
+            effective_context_window_percent: 100,
+            auto_compact_token_limit: None,
+            ..test_model(/*spec*/ None)
+        };
+        assert_eq!(
+            model.auto_compact_token_limit_with_override(None),
+            Some(829_800)
+        );
+        assert_eq!(
+            model.auto_compact_token_limit_with_override(Some(922_000)),
+            Some(922_000)
+        );
+        assert_eq!(
+            model.auto_compact_token_limit_with_override(Some(1_000_000)),
+            Some(922_000)
+        );
+        let reduced = ModelInfo {
+            effective_context_window_percent: 80,
+            ..model
+        };
+        assert_eq!(
+            reduced.auto_compact_token_limit_with_override(Some(922_000)),
+            Some(737_600)
         );
     }
 

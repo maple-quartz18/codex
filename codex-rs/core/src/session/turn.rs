@@ -1826,7 +1826,9 @@ async fn maybe_run_previous_model_inline_compact(
                 AutoCompactTokenLimitScope::Total => {
                     let new_auto_compact_limit = turn_context
                         .model_info()
-                        .auto_compact_token_limit()
+                        .auto_compact_token_limit_with_override(
+                            turn_context.config.model_auto_compact_token_limit,
+                        )
                         .unwrap_or(i64::MAX);
                     active_context_tokens > new_auto_compact_limit
                         || active_context_tokens >= new_context_window

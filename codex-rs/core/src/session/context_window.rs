@@ -97,7 +97,8 @@ async fn context_window_token_status_with_config(
         match config.model_auto_compact_token_limit_scope {
             AutoCompactTokenLimitScope::Total => (
                 active_context_tokens,
-                model_info.auto_compact_token_limit(),
+                model_info
+                    .auto_compact_token_limit_with_override(config.model_auto_compact_token_limit),
                 None,
             ),
             AutoCompactTokenLimitScope::BodyAfterPrefix => {
@@ -180,5 +181,31 @@ async fn context_window_token_status_with_config(
         full_context_window_limit_reached,
         token_limit_reached,
         turn_end_compaction_threshold_reached,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn full_window_override_still_checks_pending_input() {
+        let status = ContextWindowTokenStatus {
+            active_context_tokens: 900_000,
+            auto_compact_scope_tokens: 900_000,
+            auto_compact_scope_limit: Some(922_000),
+            full_context_window_limit: Some(922_000),
+            base_window_tokens_remaining: Some(22_000),
+            auto_compact_window_prefill_tokens: None,
+            full_context_window_limit_reached: false,
+            token_limit_reached: false,
+            turn_end_compaction_threshold_reached: false,
+            pending_input_policy: PendingInputPolicy::FullWindowAndScope {
+                buffered_limit: 922_000,
+            },
+        };
+        assert!(!status.input_reaches_limit(21_999, false));
+        assert!(status.input_reaches_limit(22_000, false));
+        assert!(status.input_reaches_limit(22_000, true));
     }
 }
